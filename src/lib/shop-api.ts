@@ -38,6 +38,8 @@ export type ShopCategory = {
   icon: string | null
   active: boolean
   sortOrder: number
+  /** False when the shop's category page would list nothing (it is noindex). */
+  listed?: boolean
 }
 
 type ProductListResponse = {
@@ -45,6 +47,14 @@ type ProductListResponse = {
   total: number
   page: number
   limit: number
+}
+
+/** Non-2xx answer from the API, with its status (404 ≠ network or 5xx). */
+export class ApiStatusError extends Error {
+  constructor(readonly status: number, path: string) {
+    super(`API ${status}: ${path}`)
+    this.name = 'ApiStatusError'
+  }
 }
 
 async function getJson<T>(path: string): Promise<T> {
@@ -57,7 +67,7 @@ async function getJson<T>(path: string): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     headers: { Accept: 'application/json' },
   })
-  if (!res.ok) throw new Error(`API ${res.status}: ${path}`)
+  if (!res.ok) throw new ApiStatusError(res.status, path)
   return res.json() as Promise<T>
 }
 
@@ -83,10 +93,12 @@ export async function fetchProducts(params: {
 
 export async function fetchCategories(): Promise<ShopCategory[]> {
   const cats = await getJson<ShopCategory[]>('/products/categories')
-  // Extra guard: hide QA/seed categories if API ever returns them
+  // Extra guard: hide QA/seed categories if API ever returns them, and empty
+  // ones (their shop page is noindex: no link to it)
   return cats.filter(
     (c) =>
       c.active &&
+      c.listed !== false &&
       !c.slug.toLowerCase().startsWith('checkup') &&
       !c.name.toLowerCase().startsWith('checkup')
   )
@@ -201,11 +213,13 @@ export async function fetchGalleryAlbums(): Promise<GalleryAlbum[]> {
   return data.albums ?? []
 }
 
+/** Null only when the API says the album does not exist; other failures throw. */
 export async function fetchGalleryAlbum(slug: string): Promise<GalleryAlbum | null> {
   try {
     return await getJson<GalleryAlbum>(`/gallery/${encodeURIComponent(slug)}`)
-  } catch {
-    return null
+  } catch (err) {
+    if (err instanceof ApiStatusError && err.status === 404) return null
+    throw err
   }
 }
 

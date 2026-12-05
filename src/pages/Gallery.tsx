@@ -129,6 +129,9 @@ function AlbumView({ slug }: { slug: string }) {
     return built?.slug === slug ? built : null
   })
   const [loadedSlug, setLoadedSlug] = useState<string | null>(null)
+  // Slug whose fetch failed (network/5xx): not «álbum não encontrado», no noindex.
+  const [failedSlug, setFailedSlug] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
   const loading = loadedSlug !== slug && album?.slug !== slug
   const [lightbox, setLightbox] = useState<number | null>(null)
 
@@ -136,8 +139,11 @@ function AlbumView({ slug }: { slug: string }) {
     let active = true
     fetchGalleryAlbum(slug)
       .then((data) => {
-        // No answer keeps the built copy of this album, if any.
+        // A 404 keeps the built copy of this album, if any.
         if (active) setAlbum((cur) => data ?? (cur?.slug === slug ? cur : null))
+      })
+      .catch(() => {
+        if (active) setFailedSlug(slug)
       })
       .finally(() => {
         if (active) setLoadedSlug(slug)
@@ -145,7 +151,7 @@ function AlbumView({ slug }: { slug: string }) {
     return () => {
       active = false
     }
-  }, [slug])
+  }, [slug, reloadKey])
 
   const photos: GalleryPhoto[] = album?.photos ?? []
 
@@ -178,6 +184,30 @@ function AlbumView({ slug }: { slug: string }) {
           {Array.from({ length: 8 }).map((_, i) => (
             <div key={i} className="aspect-square animate-pulse rounded-lg bg-muted" />
           ))}
+        </div>
+      </PageShell>
+    )
+  }
+
+  if (!album && failedSlug === slug) {
+    return (
+      <PageShell>
+        <div className="py-20 text-center">
+          <p className="mb-4 font-medium text-muted-foreground">
+            Não foi possível carregar o álbum.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              // Back to the skeleton, not to «não encontrado», while it retries.
+              setFailedSlug(null)
+              setLoadedSlug(null)
+              setReloadKey((k) => k + 1)
+            }}
+            className="text-primary underline"
+          >
+            Tentar de novo
+          </button>
         </div>
       </PageShell>
     )

@@ -118,6 +118,19 @@ SPA. A Vercel serve o ficheiro antes do rewrite (`vercel.json` não mudou).
   rewrite no `vercel.json`. `src/entry-server.test.tsx` lê os `<Route path>` e reprova
   rota sem corpo, rota dinâmica sem rewrite e qualquer catch-all no `vercel.json`.
 
+## Search Console: validação reprovada a 03/12/2026 (corrigido 05/12/2026)
+
+- Sitemap da vitrine: 8/8 URLs em 200, sem noindex, canonical = URL; 0 links
+  internos quebrados (60 caminhos do HTML pré-renderizado das 8 páginas, todos
+  200; rota inexistente = 404 real).
+- Álbum `/galeria/:slug`: `fetchGalleryAlbum` devolvia `null` para qualquer erro
+  e o álbum ainda não pré-renderizado (novo depois do build) saía «Álbum não
+  encontrado» + noindex numa falha de rede. Agora só o 404 da API é «não
+  existe»; outra falha mostra «Não foi possível carregar o álbum» + «Tentar de
+  novo», sem noindex (`Gallery.test.tsx`, resposta × cópia do build).
+- Categorias da secção de produtos: a API manda `listed`; a home não liga a
+  categoria vazia da loja (a página dela é noindex).
+
 ## Desempenho (21/11/2026)
 
 - Fontes self-hosted (`src/assets/fonts/`, OFL) com preload das latin: o CSS do Google

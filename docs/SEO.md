@@ -118,6 +118,14 @@ SPA. A Vercel serve o ficheiro antes do rewrite (`vercel.json` não mudou).
   rewrite no `vercel.json`. `src/entry-server.test.tsx` lê os `<Route path>` e reprova
   rota sem corpo, rota dinâmica sem rewrite e qualquer catch-all no `vercel.json`.
 
+## Search Console: duplicados que não eram a própria canonical (2026-12-07)
+
+Medido no apex, sem seguir redirects: `/termos`, `/links`, `/galeria`, `/privacidade` e os álbuns também respondiam **200 com a barra final**, e `/index.html` (e `/index.html/`) respondia 200. O canonical desses HTML apontava para o URL sem barra / sem `index.html` — não para eles próprios. Não entram no sitemap. O `middleware.ts` faz 301 num salto para o URL canónico, **só** nos hosts `geekpoptoys.com.br` e `www.geekpoptoys.com.br`. `trailingSlash` no `vercel.json` não serve: aplicava-se também a `www.geeketoys.com.br`, que tem de continuar a servir (`/termos/` lá é 200). O matcher não inclui a página canónica nem `/assets/` (o hash do JS tem maiúsculas): essas ficam ficheiro estático.
+
+Caixa: `/Termos` era 404 (o router até casaria, o `404.html` é que manda). `/galeria/Geekpop-night-k-pop` era **200** com `index, follow` e sem canonical; a API trata o slug como sensível à caixa (404) e o JS punha `noindex`. O mesmo 301 dobra para minúsculas. `/contato` e outras rotas que não existem continuam 404 — não se inventa página.
+
+`noindex` que fica de propósito: `dist/404.html`, e um álbum a que a API respondeu 404 (shell genérico, para álbuns criados depois do build). As 8 URLs do sitemap são 200, `index` e canonical delas próprias; «rastreada, mas não indexada» nessas é decisão do Google.
+
 ## Search Console: validação reprovada a 03/12/2026 (corrigido 05/12/2026)
 
 - Sitemap da vitrine: 8/8 URLs em 200, sem noindex, canonical = URL; 0 links

@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import appTsx from "../App.tsx?raw";
+import middlewareSrc from "../../middleware.ts?raw";
 import {
   CANONICAL_HOSTS,
   DYNAMIC_PREFIXES,
@@ -13,8 +13,7 @@ const HOSTS = [...CANONICAL_HOSTS];
 const LEGACY = ["geeketoys.com.br", "www.geeketoys.com.br", "geek-toys-home.vercel.app"];
 
 function routesInApp(): string[] {
-  const src = readFileSync(join(process.cwd(), "src/App.tsx"), "utf8");
-  return [...src.matchAll(/<Route path="([^"]+)"/g)].map((m) => m[1]);
+  return [...appTsx.matchAll(/<Route path="([^"]+)"/g)].map((m) => m[1]);
 }
 
 /** Every spelling of the letters; punctuation stays put. */
@@ -95,7 +94,7 @@ describe("canonical redirect (family: every fixed route × case × slash × host
 });
 
 describe("middleware matcher skips canonical pages and files", () => {
-  const src = readFileSync(join(process.cwd(), "middleware.ts"), "utf8");
+  const src = middlewareSrc;
   const start = src.indexOf("matcher: [");
   const block = src.slice(start, src.indexOf("],", start));
   const patterns = [...block.matchAll(/"((?:\\.|[^"\\])*)"/g)].map((m) => JSON.parse(`"${m[1]}"`));
